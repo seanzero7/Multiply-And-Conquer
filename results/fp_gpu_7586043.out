@@ -1,0 +1,41 @@
+---------------------------------------
+Begin Slurm Prolog: Dec-06-2026 01:06:10
+Job ID:    7586043
+User ID:   shall316
+Account:   ece
+Job name:  fp_gpu
+Partition: ice-gpu
+QOS:       coe-ice
+---------------------------------------
+GPU 0: NVIDIA H200 (UUID: GPU-3d0498c9-e7d2-9661-8f54-2b3df362f5b1)
+Model name:                              INTEL(R) XEON(R) PLATINUM 8562Y+
+RESULT backend=naive hidden=128 steps=2000 timed_steps=1990 ms_per_step=0.1396 gflops=465.23 final_loss=0.057946 test_acc=0.9663
+RESULT backend=naive hidden=256 steps=2000 timed_steps=1990 ms_per_step=0.1618 gflops=958.09 final_loss=0.060937 test_acc=0.9680
+RESULT backend=naive hidden=512 steps=2000 timed_steps=1990 ms_per_step=0.2240 gflops=1833.91 final_loss=0.051734 test_acc=0.9712
+RESULT backend=naive hidden=1024 steps=2000 timed_steps=1990 ms_per_step=0.3935 gflops=3110.99 final_loss=0.045752 test_acc=0.9719
+RESULT backend=naive hidden=2048 steps=2000 timed_steps=1990 ms_per_step=1.0574 gflops=3838.88 final_loss=0.040163 test_acc=0.9741
+RESULT backend=naive hidden=4096 steps=2000 timed_steps=1990 ms_per_step=3.6512 gflops=3987.89 final_loss=0.029405 test_acc=0.9771
+RESULT backend=tiled hidden=128 steps=2000 timed_steps=1990 ms_per_step=0.1353 gflops=479.85 final_loss=0.057946 test_acc=0.9663
+RESULT backend=tiled hidden=256 steps=2000 timed_steps=1990 ms_per_step=0.1495 gflops=1036.89 final_loss=0.060937 test_acc=0.9680
+RESULT backend=tiled hidden=512 steps=2000 timed_steps=1990 ms_per_step=0.1845 gflops=2226.17 final_loss=0.051734 test_acc=0.9712
+RESULT backend=tiled hidden=1024 steps=2000 timed_steps=1990 ms_per_step=0.3088 gflops=3964.51 final_loss=0.045752 test_acc=0.9719
+RESULT backend=tiled hidden=2048 steps=2000 timed_steps=1990 ms_per_step=0.7562 gflops=5367.47 final_loss=0.040163 test_acc=0.9741
+RESULT backend=tiled hidden=4096 steps=2000 timed_steps=1990 ms_per_step=2.3669 gflops=6151.60 final_loss=0.029405 test_acc=0.9771
+RESULT backend=cublas hidden=128 steps=2000 timed_steps=1990 ms_per_step=0.1385 gflops=468.77 final_loss=0.057858 test_acc=0.9661
+RESULT backend=cublas hidden=256 steps=2000 timed_steps=1990 ms_per_step=0.1451 gflops=1068.50 final_loss=0.061852 test_acc=0.9678
+RESULT backend=cublas hidden=512 steps=2000 timed_steps=1990 ms_per_step=0.1533 gflops=2679.47 final_loss=0.051027 test_acc=0.9716
+RESULT backend=cublas hidden=1024 steps=2000 timed_steps=1990 ms_per_step=0.1859 gflops=6586.34 final_loss=0.046605 test_acc=0.9717
+RESULT backend=cublas hidden=2048 steps=2000 timed_steps=1990 ms_per_step=0.3038 gflops=13359.99 final_loss=0.040010 test_acc=0.9740
+RESULT backend=cublas hidden=4096 steps=2000 timed_steps=1990 ms_per_step=0.6901 gflops=21099.90 final_loss=0.029233 test_acc=0.9771
+---------------------------------------
+Begin Slurm Epilog: Dec-06-2026 01:07:04
+Job ID:        7586043
+User ID:       shall316
+Account:       ece
+Job name:      fp_gpu
+Resources:     cpu=16,gres/gpu:h200=1,mem=32G,node=1
+Rsrc Used:     cput=00:14:40,vmem=0,walltime=00:00:55,mem=681192K,energy_used=0
+Partition:     ice-gpu
+QOS:           coe-ice
+Nodes:         atl1-1-03-017-30-0
+---------------------------------------

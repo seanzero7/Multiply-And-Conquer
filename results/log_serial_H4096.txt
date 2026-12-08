@@ -1,0 +1,2 @@
+backend=serial hidden=4096 steps=50 batch=128 lr=0.1 seed=1
+RESULT backend=serial hidden=4096 steps=50 timed_steps=40 ms_per_step=27321.2780 gflops=0.53 final_loss=0.229576 test_acc=0.8970

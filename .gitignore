@@ -1,0 +1,5 @@
+build/
+data/
+*.o
+*.zip
+.DS_Store
