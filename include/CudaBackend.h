@@ -1,15 +1,11 @@
-/*
- * File:    CudaBackend.h
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- *
- * The three GPU backends. CudaBackend keeps every Matrix in GPU memory and
- * runs the small element-wise steps as CUDA kernels; it leaves gemm() to its
- * three subclasses, so the only difference between them is the matrix multiply:
- *   CudaNaiveBackend  one thread per output, reads straight from global memory
- *   CudaTiledBackend  16 x 16 shared-memory tiles
- *   CublasBackend     cublasSgemm
- */
+//File:    CudaBackend.h
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 4, 2026
+
+//The three GPU backends. CudaBackend holds GPU memory and the element-wisen kernels
+//Each subclass only supplies gemm(): naive, 16x16 tiled, or cuBLAS.
+
+
 #pragma once
 #include "Backend.h"
 #include <cublas_v2.h>
@@ -33,7 +29,7 @@ public:
     float softmaxXent(const Matrix& logits, const Matrix& labels, Matrix& dLogits) override;
 
 private:
-    float* rowLoss_ = nullptr;   //# per-row loss for softmaxXent, on the GPU
+    float* rowLoss_ = nullptr;   //# per-row loss for softmaxXent on GPU
     int rowLossSize_ = 0;
 };
 

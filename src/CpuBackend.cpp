@@ -1,8 +1,8 @@
-/*
- * File:    CpuBackend.cpp
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- */
+//File:    CpuBackend.cpp
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 2, 2026
+
+
 #include "CpuBackend.h"
 #include "Matrix.h"
 #include <algorithm>
@@ -14,7 +14,7 @@ void CpuSerialBackend::release(float* p) { delete[] p; }
 void CpuSerialBackend::toDevice(float* dst, const float* src, std::size_t n) { std::memcpy(dst, src, n * sizeof(float)); }
 void CpuSerialBackend::toHost(float* dst, const float* src, std::size_t n) { std::memcpy(dst, src, n * sizeof(float)); }
 
-//# same triple loop as the CPU check in project 25 matmul.cu, with M, N, K
+//Same triple loop as the CPU check in project 25 matmul.cu, with M, N, K
 void CpuSerialBackend::gemm(const Matrix& A, const Matrix& B, Matrix& C)
 {
     const int M = A.rows(), K = A.cols(), N = B.cols();
@@ -33,7 +33,7 @@ void CpuSerialBackend::gemm(const Matrix& A, const Matrix& B, Matrix& C)
     }
 }
 
-//# same loop, rows of C split across threads (project 08 omp parallel for)
+//rows of C split across threads (adapted from project 08 omp parallel for)
 void CpuOmpBackend::gemm(const Matrix& A, const Matrix& B, Matrix& C)
 {
     const int M = A.rows(), K = A.cols(), N = B.cols();
@@ -111,13 +111,13 @@ float CpuSerialBackend::softmaxXent(const Matrix& logits, const Matrix& labels, 
             zmax = std::max(zmax, z[j]);
         float sum = 0.0f;
         for (int j = 0; j < cols; ++j)
-            sum += std::exp(z[j] - zmax);     //# subtract the max so exp can't overflow
+            sum += std::exp(z[j] - zmax);     //subtract the max so exp can't overflow. Learned this in Deep Learning at GT. Numerical stability
         for (int j = 0; j < cols; ++j)
         {
             const float p = std::exp(z[j] - zmax) / sum;
             d[j] = (p - (j == label ? 1.0f : 0.0f)) / static_cast<float>(rows);
         }
-        total += std::log(sum) - (z[label] - zmax);   //# -log(softmax[label])
+        total += std::log(sum) - (z[label] - zmax);   //= -log(softmax[label])
     }
     return total / static_cast<float>(rows);
 }

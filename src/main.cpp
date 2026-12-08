@@ -1,17 +1,14 @@
-/*
- * File:    main.cpp
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- *
- * Trains the same seeded MLP (784 -> H -> H -> 10) on MNIST with one of five
- * backends and reports step time, GEMM throughput and test accuracy.
- *
- *   mlp --backend serial|omp|naive|tiled|cublas [--hidden H] [--steps S]
- *       [--batch B] [--lr LR] [--seed S] [--warmup W] [--data DIR] [--csv FILE]
- *
- * Output: a loss line every 100 steps, then one RESULT line. --csv also writes
- * every step's loss (step,loss) for comparing backends.
- */
+//File:    main.cpp
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 3, 2026
+
+//Trains the seeded MLP (784 -> H -> H -> 10) on MNIST with one backend and
+//reports step time, GEMM GFLOPS, final loss, and test accuracy.
+//
+//Usage: mlp --backend serial|omp|naive|tiled|cublas [--hidden H] [--steps S]
+//           [--batch B] [--lr LR] [--seed S] [--warmup W] [--data DIR] [--csv FILE]
+
+
 #include "Backend.h"
 #include "CpuBackend.h"
 #include "CudaBackend.h"
@@ -37,12 +34,12 @@ struct Options
     int batch = 128;
     float lr = 0.1f;
     unsigned long seed = 1;
-    int warmup = 10;      //# untimed steps at the start
+    int warmup = 10;      //untimed warmup steps at start
     std::string data = "data";
     std::string csv;
 };
 
-//# adapted from my lab 3 CheckInput: whole string must be a number in range
+//Adapted from my lab 3 CheckInput: whole string must be a number in range
 bool parseLong(const char* s, long lo, long hi, long& out)
 {
     char* end = nullptr;
@@ -95,7 +92,7 @@ std::unique_ptr<Backend> makeBackend(const std::string& name)
     return nullptr;
 }
 
-} // namespace
+} //namespace
 
 int main(int argc, char* argv[])
 {
@@ -126,7 +123,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    //# the whole data set is copied to the backend once; batches are views into it
+    //Whole data set is copied to the backend once. Batches are views into it
     Matrix trainX(*backend, train.count(), MnistData::kPixels), trainY(*backend, train.count(), 1);
     Matrix testX(*backend, test.count(), MnistData::kPixels), testY(*backend, test.count(), 1);
     trainX.upload(train.images());
@@ -148,7 +145,7 @@ int main(int argc, char* argv[])
     float loss = 0.0f;
     for (int step = 0; step < o.steps; ++step)
     {
-        //# fixed batch order: batch b is rows [b*B, b*B + B) of the training set
+        //fixes batch order
         const int b = step % batchesPerEpoch;
         Matrix X(*backend, o.batch, MnistData::kPixels, trainX.data() + b * o.batch * MnistData::kPixels);
         Matrix y(*backend, o.batch, 1, trainY.data() + b * o.batch);
@@ -156,13 +153,13 @@ int main(int argc, char* argv[])
         backend->sync();
         auto t0 = std::chrono::steady_clock::now();
         loss = net.trainStep(X, y, o.lr);
-        backend->sync();   //# GPU work must finish before the clock stops
+        backend->sync();   //GPU work must finish before the clock stops
         auto t1 = std::chrono::steady_clock::now();
         if (step >= o.warmup)
             timedSeconds += std::chrono::duration<double>(t1 - t0).count();
 
         if (csv.is_open())
-            csv << step + 1 << ',' << loss << std::endl;   //# flush every step so a killed run keeps its losses
+            csv << step + 1 << ',' << loss << std::endl;   //flush every step so a killed run keeps its losses
         if ((step + 1) % 100 == 0)
         {
             std::printf("step %d loss=%.6f\n", step + 1, loss);
@@ -170,7 +167,7 @@ int main(int argc, char* argv[])
         }
     }
 
-    //# test accuracy over the full test batches (10000 / B of them)
+    //test accuracy over the full held out batches (10000/B of them)
     int correct = 0, seen = 0;
     for (int b = 0; b < test.count() / o.batch; ++b)
     {
@@ -188,7 +185,7 @@ int main(int argc, char* argv[])
         }
     }
 
-    //# matrix-multiply FLOPs in one step: forward (3 GEMMs), dW (3), dX (2)
+    //Matrix-multiply FLOPs in one step: forward (3 GEMMs), dW (3), dX (2)
     const double B = o.batch, H = o.hidden, In = MnistData::kPixels, Out = MnistData::kClasses;
     const double fwd = 2.0 * B * (In * H + H * H + H * Out);
     const double flopsPerStep = 2.0 * fwd + 2.0 * B * (H * H + H * Out);

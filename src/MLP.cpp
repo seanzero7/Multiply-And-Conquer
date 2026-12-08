@@ -1,8 +1,8 @@
-/*
- * File:    MLP.cpp
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- */
+//File:    MLP.cpp
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 3, 2026
+
+
 #include "MLP.h"
 #include "Backend.h"
 #include "MnistData.h"
@@ -25,7 +25,7 @@ float MLP::trainStep(const Matrix& X, const Matrix& labels, float lr)
 
     l3_.backward(h2, dLogits_, &dH2_);
     l2_.backward(h1, dH2_, &dH1_);
-    l1_.backward(X, dH1_, nullptr);   //# the input needs no gradient
+    l1_.backward(X, dH1_, nullptr);   //No grad for input
 
     l1_.update(lr);
     l2_.update(lr);

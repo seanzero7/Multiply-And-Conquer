@@ -1,8 +1,8 @@
-/*
- * File:    Matrix.cpp
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- */
+//File:    Matrix.cpp
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 1, 2026
+
+
 #include "Matrix.h"
 #include "Backend.h"
 

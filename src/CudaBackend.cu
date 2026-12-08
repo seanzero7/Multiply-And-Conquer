@@ -1,8 +1,8 @@
-/*
- * File:    CudaBackend.cu
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- */
+//File:    CudaBackend.cu
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 4, 2026
+
+
 #include "CudaBackend.h"
 #include "Matrix.h"
 #include <cmath>
@@ -25,9 +25,9 @@
 
 namespace {
 
-constexpr int TILE = 16;   //# 16 x 16 thread blocks, as in project 25
+constexpr int TILE = 16;   //16 x 16 thread blocks like proj 25
 
-//# adapted from project 25 matmul.cu (matmulNaive): N x N changed to M x K times K x N
+//adapted from project 25 matmul.cu (matmulNaive): N x N changed to M x K times K x N
 __global__ void matmulNaive(const float* A, const float* B, float* C, int M, int N, int K)
 {
     int col = blockIdx.x * blockDim.x + threadIdx.x;
@@ -41,7 +41,7 @@ __global__ void matmulNaive(const float* A, const float* B, float* C, int M, int
     }
 }
 
-//# adapted from project 25 matmul.cu (matmulTiled): N x N changed to M x K times K x N
+//proj 25 matmul.cu (matmulTiled): N x N changed to M x K times K x N
 __global__ void matmulTiled(const float* A, const float* B, float* C, int M, int N, int K)
 {
     __shared__ float As[TILE][TILE];
@@ -56,16 +56,15 @@ __global__ void matmulTiled(const float* A, const float* B, float* C, int M, int
         int aCol = t * TILE + tx, bRow = t * TILE + ty;
         As[ty][tx] = (row < M && aCol < K) ? A[row * K + aCol] : 0.0f;
         Bs[ty][tx] = (bRow < K && col < N) ? B[bRow * N + col] : 0.0f;
-        __syncthreads();                       //# tile fully loaded
+        __syncthreads();                       //tile fully loaded
         for (int k = 0; k < TILE; ++k)
             acc += As[ty][k] * Bs[k][tx];
-        __syncthreads();                       //# done before the tile is overwritten
+        __syncthreads();                       //Barrier before the tile is overwritten
     }
     if (row < M && col < N)
         C[row * N + col] = acc;
 }
 
-//# like project 22 transpose.cu (transposeNaive), one element per thread, rows x cols
 __global__ void transposeKernel(const float* in, float* out, int rows, int cols)
 {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -95,7 +94,7 @@ __global__ void reluGradKernel(float* dZ, const float* A, int n)
         dZ[i] = 0.0f;
 }
 
-//# one thread per column, rows summed in order (same order as the CPU loop)
+//One thread per column, rows summed in order (like in CPU loop)
 __global__ void colSumKernel(const float* dZ, float* db, int rows, int cols)
 {
     int j = blockIdx.x * blockDim.x + threadIdx.x;
@@ -115,7 +114,7 @@ __global__ void sgdKernel(float* W, const float* dW, float lr, int n)
         W[i] -= lr * dW[i];
 }
 
-//# one thread per row, same math as CpuSerialBackend::softmaxXent
+//one thread per row, same math as CpuSerialBackend::softmaxXent
 __global__ void softmaxXentKernel(const float* logits, const float* labels, float* dLogits,
                                   float* rowLoss, int rows, int cols)
 {
@@ -141,9 +140,9 @@ __global__ void softmaxXentKernel(const float* logits, const float* labels, floa
 
 int blocksFor(int n) { return (n + 255) / 256; }
 
-} // namespace
+} //namespace
 
-// ---- shared GPU memory and element-wise steps -------------------------------
+//Shared GPU memory + element-wise steps
 CudaBackend::~CudaBackend()
 {
     if (rowLoss_)
@@ -215,7 +214,7 @@ float CudaBackend::softmaxXent(const Matrix& logits, const Matrix& labels, Matri
     softmaxXentKernel<<<blocksFor(rows), 256>>>(logits.data(), labels.data(), dLogits.data(), rowLoss_,
                                                 rows, logits.cols());
     CUDA_CHECK_LAST();
-    //# only the per-row losses come back to the CPU, summed in row order like the CPU backend
+    //Only the per-row losses come back to the CPU. Gets summed in row order like CPU backend
     std::vector<float> loss(static_cast<std::size_t>(rows));
     CUDA_CHECK(cudaMemcpy(loss.data(), rowLoss_, rows * sizeof(float), cudaMemcpyDeviceToHost));
     float total = 0.0f;
@@ -232,7 +231,7 @@ void CudaBackend::transpose(const Matrix& A, Matrix& At)
     CUDA_CHECK_LAST();
 }
 
-// ---- the three matrix multiplies --------------------------------------------
+//3 matrix multiplies
 void CudaNaiveBackend::gemm(const Matrix& A, const Matrix& B, Matrix& C)
 {
     const int M = A.rows(), K = A.cols(), N = B.cols();
@@ -262,8 +261,7 @@ CublasBackend::CublasBackend()
 
 CublasBackend::~CublasBackend() { cublasDestroy(handle_); }
 
-//# same call as project 25 matmul.cu: cuBLAS is column-major, so pass B first and
-//# get row-major C = A * B back
+//cuBLAS is column-major, so pass B first and get row-major C = A * B back
 void CublasBackend::gemm(const Matrix& A, const Matrix& B, Matrix& C)
 {
     const int M = A.rows(), K = A.cols(), N = B.cols();

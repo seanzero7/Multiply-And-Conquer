@@ -1,12 +1,11 @@
-/*
- * File:    CpuBackend.h
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- *
- * The two CPU backends. CpuSerialBackend runs every operation as plain loops
- * on one thread; CpuOmpBackend inherits all of it and only replaces gemm()
- * with the same triple loop plus #pragma omp parallel for.
- */
+//File:    CpuBackend.h
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 2, 2026
+
+//The two CPU backends. CpuSerialBackend runs plain single-threaded loops;
+//CpuOmpBackend inherits it and only parallelizes gemm() with OpenMP.
+
+
 #pragma once
 #include "Backend.h"
 

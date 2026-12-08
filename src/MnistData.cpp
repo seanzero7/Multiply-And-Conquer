@@ -1,15 +1,15 @@
-/*
- * File:    MnistData.cpp
- * Course:  ECE 4122/6122 Final Project: Multiply and Conquer
- * Author:  Sean Hall   Date: Dec 4, 2026
- */
+//File:    MnistData.cpp
+//Course:  ECE 6122 Final Project: Multiply and Conquer
+//Author:  Sean Hall   Date: Dec 2, 2026
+
+
 #include "MnistData.h"
 #include <cstdint>
 #include <fstream>
 
 namespace {
 
-//# idx headers are big-endian 32-bit ints
+//idx headers are big-endian 32 bit ints
 std::uint32_t readBigEndian(std::ifstream& in)
 {
     unsigned char b[4] = {0, 0, 0, 0};
@@ -17,7 +17,7 @@ std::uint32_t readBigEndian(std::ifstream& in)
     return (std::uint32_t(b[0]) << 24) | (std::uint32_t(b[1]) << 16) | (std::uint32_t(b[2]) << 8) | b[3];
 }
 
-} // namespace
+} //namespace
 
 bool MnistData::load(const std::string& imageFile, const std::string& labelFile)
 {
@@ -26,13 +26,13 @@ bool MnistData::load(const std::string& imageFile, const std::string& labelFile)
     if (!img || !lab)
         return false;
 
-    //# images: magic 2051, count, rows, cols, then count*rows*cols bytes
+    //Check image file starts with 2051
     if (readBigEndian(img) != 2051)
         return false;
     std::uint32_t n = readBigEndian(img);
     std::uint32_t rows = readBigEndian(img);
     std::uint32_t cols = readBigEndian(img);
-    //# labels: magic 2049, count, then count bytes
+    //Check label file starts with 2049, has the same count, and images are 28 x 28
     if (readBigEndian(lab) != 2049 || readBigEndian(lab) != n || rows * cols != kPixels)
         return false;
 
