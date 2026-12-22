@@ -1,72 +1,64 @@
-# ECE 6122 Final Project: Multiply and Conquer — Five Backends, One Network
+# Multiply and Conquer: Five Backends, One Network
 
-**Name:** Sean C. Hall
-**GT username:** shall316
-**Section:** ECE 6122 (individual project)
+An MLP trained on MNIST from scratch in C++, with five interchangeable backends for the matrix
+multiply: single-threaded CPU, OpenMP, a naive CUDA kernel, a tiled CUDA kernel, and cuBLAS.
 
-An MLP (784 → H → H → 10) trained on MNIST from scratch in C++. The same seeded network is trained
-on five backends for the matrix multiply: `serial` (CPU), `omp` (OpenMP), `naive` (CUDA),
-`tiled` (CUDA, shared memory), and `cublas`. Special topics used: OpenMP and CUDA.
+Every backend trains the same network from the same seeded weights on the same batches, so the
+backend is the only thing that changes. The hidden width H is swept from 128 to 4096 to see how
+step time, GFLOPS, and speedup scale with matrix size.
 
-Verification: no video. Built and run on PACE-ICE.
+Final project for ECE 6122 at Georgia Tech, by Sean C. Hall.
 
-## Machine and libraries
+**Main results at H = 4096**
 
-PACE-ICE, Red Hat Enterprise Linux 9.8, `ice-gpu` node with 1x NVIDIA H200 and an Intel Xeon
-Platinum 8562Y+ (16 cores). Modules: `gcc/12.3.0`, `cuda/12.6.1`.
+- cuBLAS trains a step in 0.69 ms, compared to 27.3 s for the single-threaded triple loop
+- The tiled CUDA kernel is 1.5x faster than the naive one, and reaches 29% of cuBLAS throughput
+- OpenMP on 16 threads is 15.6x faster than serial
+- All five backends learn the same network, at about 97.7% test accuracy (serial was only timed at this width)
 
-No third-party libraries. It only uses the CUDA Toolkit with cuBLAS
-(https://developer.nvidia.com/cuda-toolkit) and OpenMP, which comes with GCC (https://www.openmp.org/).
+## Architecture
 
-## MNIST setup
+![Architecture](images/architecture.png)
 
-Download link: https://ossci-datasets.s3.amazonaws.com/mnist/
+The network is 784 → H → H → 10 with ReLU, softmax cross-entropy, and plain SGD. `MLP` and
+`DenseLayer` contain no CPU or GPU code. They call the `Backend` interface, and each backend supplies
+its own `gemm()`:
 
-```
-mkdir -p data && cd data
-for f in train-images-idx3-ubyte train-labels-idx1-ubyte t10k-images-idx3-ubyte t10k-labels-idx1-ubyte; do
-    wget https://ossci-datasets.s3.amazonaws.com/mnist/$f.gz && gunzip $f.gz
-done
-cd ..
-```
+| `--backend` | Class | Matrix multiply |
+|---|---|---|
+| `serial` | `CpuSerialBackend` | Plain triple loop on one thread |
+| `omp` | `CpuOmpBackend` | Same loop with `#pragma omp parallel for` over the rows |
+| `naive` | `CudaNaiveBackend` | One GPU thread per output element, reading global memory |
+| `tiled` | `CudaTiledBackend` | 16 x 16 tiles loaded into shared memory |
+| `cublas` | `CublasBackend` | `cublasSgemm` |
 
-The program reads `data/` by default (`--data DIR` to change it).
-
-## Build and run (PACE-ICE)
-
-```
-salloc -p ice-gpu --gres=gpu:h200:1 -N 1 --ntasks=1 --cpus-per-task=16 --mem=32G -t 1:00:00
-module load gcc/12.3.0 cuda/12.6.1
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-export OMP_NUM_THREADS=16
-./build/mlp --backend cublas --hidden 1024
-./build/mlp --backend serial --hidden 4096 --steps 50
-./build/mlp --backend abc
-```
-
-Options are listed in the comment block at the top of `src/main.cpp` (defaults: 2000 steps,
-batch 128, lr 0.1, seed 1, 10 untimed warmup steps). `--csv FILE` saves the loss at every step.
-Invalid input prints `Invalid input.` and exits 1. Each run ends with one line like:
+One training step runs 8 matrix multiplies: 3 forward, 3 for the weight gradients, and 2 to pass
+gradients back through the layers. On the GPU backends the data set and weights stay in GPU memory,
+and only the per-row losses are copied back each step.
 
 ```
-RESULT backend=cublas hidden=1024 steps=2000 timed_steps=1990 ms_per_step=0.1859 gflops=6586.34 final_loss=0.046605 test_acc=0.9717
+├── CMakeLists.txt
+├── images/               figures in this README
+├── include/              class headers
+└── src/
+    ├── main.cpp          command line, training loop, timing, test accuracy
+    ├── MLP.cpp           the network
+    ├── DenseLayer.cpp    one fully connected layer, forward and backward
+    ├── Matrix.cpp        row-major float matrix in a backend's memory
+    ├── MnistData.cpp     loads the MNIST files
+    ├── CpuBackend.cpp    serial and OpenMP backends
+    └── CudaBackend.cu    naive, tiled, and cuBLAS backends
 ```
-
-## Custom classes
-
-- `Matrix` — row-major float matrix stored in a backend's memory
-- `Backend` — interface (gemm, transpose, and the element-wise training ops)
-- `CpuSerialBackend`, `CpuOmpBackend` — CPU backends
-- `CudaBackend` — GPU base class, with `CudaNaiveBackend`, `CudaTiledBackend`, `CublasBackend`
-- `DenseLayer` — one fully connected layer
-- `MLP` — the network
-- `MnistData` — loads the MNIST files
 
 ## Results
 
-All runs were 2000 steps on the same node type, except `serial` at H = 4096 (see below).
-The raw logs and per-step loss CSVs are in `results/`.
+Measured on one Georgia Tech PACE-ICE node type: 1x NVIDIA H200 and 16 cores of an Intel Xeon
+Platinum 8562Y+. Each run is 2000 steps with batch size 128 and learning rate 0.1. The first 10 steps
+are not timed.
+
+### Time per step
+
+![Time per training step](images/step_time.png)
 
 ms per step (speedup over serial):
 
@@ -79,6 +71,15 @@ ms per step (speedup over serial):
 | 2048 | 5764.4 | 298.3 (19.3x) | 1.057 (5452x) | 0.7562 (7623x) | 0.3038 (18975x) |
 | 4096 | 27321* | 1746.8 (15.6x) | 3.651 (7483x) | 2.367 (11543x) | 0.6901 (39590x) |
 
+\* Timed over 50 steps (40 timed) instead of 2000, which would have taken about 15 hours.
+
+The serial baseline is a plain triple loop with no cache blocking or CPU BLAS, so these speedups are
+much larger than they would be against an optimized CPU library.
+
+### Throughput
+
+![Matrix-multiply throughput](images/gflops.png)
+
 GEMM GFLOPS:
 
 | H | serial | omp | naive | tiled | cublas |
@@ -90,22 +91,58 @@ GEMM GFLOPS:
 | 2048 | 0.70 | 13.61 | 3839 | 5367 | 13360 |
 | 4096 | 0.53 | 8.34 | 3988 | 6152 | 21100 |
 
-The GPU is faster than the CPU at every width. At small H the three GPU backends are about the
-same (~0.14 ms), since the matrices are too small to keep the GPU busy. The tiled kernel matches
-cuBLAS at H = 128–256, but drops to 29% of cuBLAS GFLOPS at H = 4096. OpenMP gets 7–19x on 16 threads.
+- **Small H:** the three GPU backends take about the same time, since the matrices are too small to
+  keep the GPU busy. The tiled kernel matches cuBLAS at H = 128 and 256.
+- **Large H:** the naive and tiled kernels level off, while cuBLAS keeps scaling to 21 TFLOPS.
+- **CPU:** throughput drops as H grows and the matrices get larger.
 
-## Matching loss curves
+### Same network on every backend
 
-The backends add in a different order, so the losses are not bit-identical. Tolerance:
-- `omp` vs `serial`: identical
-- GPU backends vs `serial`: final loss within 2%, test accuracy within 0.2 percentage points
+![Loss curves for every H](images/loss_curves.png)
 
-All runs pass. `omp` is identical to `serial` at every step. The largest GPU differences are 1.99%
-final loss (`naive`/`tiled` at H = 1024) and 0.04 percentage points accuracy. At H = 4096 the GPU
-backends are compared to `omp`, which is identical to `serial` over its 50 steps.
+`omp` matches `serial` exactly at every step. The GPU backends round differently, so their losses drift
+slightly:
 
-## Slow backend
+| Compared to serial | Tolerance | Largest difference |
+|---|---|---|
+| Final loss | 2% | 1.99% (`naive` and `tiled`, H = 1024) |
+| Test accuracy | 0.2 percentage points | 0.04 percentage points |
 
-\* `serial` at H = 4096 takes about 27 s per step (2000 steps would take about 15 hours), so it was
-timed over a fixed 50 steps (40 timed) instead of trained to completion. Its loss and accuracy are
-not compared to the other runs.
+At H = 4096 the GPU backends are compared to `omp`, since `serial` ran only 50 steps there. Test
+accuracy at 2000 steps goes from about 96.6% at H = 128 to 97.7% at H = 4096.
+
+## Build and run
+
+Needs CMake 3.18+, a C++17 compiler with OpenMP, and the
+[CUDA Toolkit](https://developer.nvidia.com/cuda-toolkit) (cuBLAS is included). Built with GCC 12.3.0
+and CUDA 12.6.1 on Red Hat Enterprise Linux 9.8.
+
+Download MNIST into `data/`:
+
+```bash
+mkdir -p data && cd data
+for f in train-images-idx3-ubyte train-labels-idx1-ubyte t10k-images-idx3-ubyte t10k-labels-idx1-ubyte; do
+    wget https://ossci-datasets.s3.amazonaws.com/mnist/$f.gz && gunzip $f.gz
+done
+cd ..
+```
+
+Build and run:
+
+```bash
+# on PACE-ICE, first:
+#   salloc -p ice-gpu --gres=gpu:h200:1 -N 1 --ntasks=1 --cpus-per-task=16 --mem=32G -t 1:00:00
+#   module load gcc/12.3.0 cuda/12.6.1
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+export OMP_NUM_THREADS=16
+./build/mlp --backend cublas --hidden 1024
+```
+
+Each run ends with one line:
+
+```
+RESULT backend=cublas hidden=1024 steps=2000 timed_steps=1990 ms_per_step=0.1859 gflops=6586.34 final_loss=0.046605 test_acc=0.9717
+```
+
+All options are listed at the top of [src/main.cpp](src/main.cpp).
